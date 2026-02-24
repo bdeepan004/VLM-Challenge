@@ -1,85 +1,244 @@
-# VLM Challenge — Beginner-to-Execution Guide
+# START HERE (Absolute Beginner, From Scratch)
 
-If you're starting from zero, follow this exact order.
-
-## 0) What you are building
-You need one system that does 3 things from a 5-second warehouse clip:
-1. Classify current operation (`dominant_operation`)
-2. Localize start/end frames (`temporal_segment`)
-3. Predict next operation (`anticipated_next_operation`)
-
-## 1) Pick model + compute (fastest safe path)
-- **Model:** `Qwen2-VL-2B-Instruct`
-- **Fine-tune style:** 4-bit QLoRA + gradient checkpointing
-- **Compute:** Kaggle T4 first; GCP A100 if available
-
-Why: lowest failure risk with free hardware and strong docs.
-
-## 2) Repository workflow (do this now)
-Use these milestones:
-- Hour 0–4: Docker API + baseline inference
-- Hour 4–12: OpenPack pipeline + 20 sample training pairs
-- Hour 12–20: QLoRA notebook + checkpoints
-- Hour 20–24: evaluation + docs polishing
-
-Commit around hours **4 / 12 / 20 / 24**.
-
-## 3) Execute each phase
-
-### Phase 1 — API deployment
-1. Build and run:
-   ```bash
-   docker compose up --build
-   ```
-2. Test endpoint:
-   ```bash
-   curl -X POST -F "file=@sample.mp4" http://localhost:8000/predict
-   ```
-3. Return required JSON schema.
-
-### Phase 2 — data pipeline
-1. Download OpenPack and split by subjects:
-   - Train: U0101–U0106
-   - Val: U0107
-   - Test: U0108
-2. Normalize video:
-   ```bash
-   ffmpeg -i input.avi -vf "scale=336:336,fps=25" -c:v libx264 output.mp4
-   ```
-3. Extract boundary-focused clips and frame samples using fixed-stride overlap.
-4. Write 20 examples under `training_data_samples/`.
-
-### Phase 3 — fine-tuning notebook
-Must include:
-- 4-bit load (`bitsandbytes`)
-- LoRA adapters
-- gradient checkpointing flags
-- `save_steps=50`
-- `resume_from_checkpoint=True`
-- required `# VRAM MATH` cell
-
-### Phase 4 — evaluation
-Evaluate base vs finetuned on 30 clips from U0108:
-- OCA
-- tIoU@0.5
-- AA@1
-
-Output `results.json`.
-
-## 4) Minimum success criteria
-- `docker compose up` works
-- `evaluate.py` runs and writes result JSON
-- AA@1 and tIoU improve from base to finetuned
-- `ARCHITECTURE.md` explains model choice, frame sampling, failure mode
-- `AGENTS.md` logs all AI assistance + commit hashes
-
-## 5) Daily execution checklist
-- [ ] API returns valid schema
-- [ ] OpenPack splits correct
-- [ ] 20 sample pairs committed
-- [ ] Notebook includes VRAM math + GPU logs
-- [ ] results.json filled with real numbers
-- [ ] Docs complete and consistent
+You said you are a beginner, so this guide assumes **zero setup knowledge**.
 
 ---
-If you want, next I can help you run this **step-by-step interactively** (Phase 1 first) and provide exact commands and code for each stage.
+
+## How this guide works
+- We do **one small step at a time**.
+- After each step, you should stop and check output.
+- Then reply to me: **"Done Step X"** or share the error.
+- I will give the next step only after that.
+
+---
+
+## STEP 1 — Install required software (your own laptop)
+
+You need these tools installed:
+
+1) **Git**
+- Windows: https://git-scm.com/download/win
+- Mac: `xcode-select --install` (or install git from website)
+- Linux: `sudo apt update && sudo apt install -y git`
+
+2) **Python 3.11+**
+- Download: https://www.python.org/downloads/
+- While installing on Windows, tick: **Add Python to PATH**
+
+3) **VS Code** (recommended editor)
+- https://code.visualstudio.com/
+
+4) **Docker Desktop** (for Phase 1 API container)
+- https://www.docker.com/products/docker-desktop/
+- After install, open Docker Desktop and wait until it says it is running.
+
+---
+
+## STEP 2 — Open terminal in the project folder
+
+### If your project is already downloaded
+Open terminal in this folder:
+
+```bash
+/workspace/VLM-Challenge
+```
+
+### If not downloaded yet (clone from GitHub)
+Run:
+
+```bash
+git clone <YOUR_GITHUB_REPO_URL>
+cd VLM-Challenge
+```
+
+### How to open terminal
+- Windows: open **Git Bash** or **PowerShell**
+- Mac/Linux: open **Terminal**
+
+Check you are in correct folder:
+
+```bash
+pwd
+```
+
+Expected output should end with `VLM-Challenge`.
+
+---
+
+## STEP 3 — Create Python virtual environment (safe workspace)
+
+Run inside `VLM-Challenge` folder:
+
+```bash
+python -m venv .venv
+```
+
+Activate it:
+
+- Windows (PowerShell):
+```bash
+.\.venv\Scripts\Activate.ps1
+```
+
+- Windows (Git Bash):
+```bash
+source .venv/Scripts/activate
+```
+
+- Mac/Linux:
+```bash
+source .venv/bin/activate
+```
+
+You should see `(.venv)` at terminal start.
+
+---
+
+## STEP 4 — Install local Python dependencies
+
+Run:
+
+```bash
+pip install --upgrade pip
+pip install fastapi uvicorn python-multipart pydantic
+```
+
+Quick test:
+
+```bash
+python -c "import fastapi; print('fastapi ok')"
+```
+
+Expected: `fastapi ok`
+
+---
+
+## STEP 5 — Run API without Docker first (easiest)
+
+Run:
+
+```bash
+uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+Keep this terminal open. You should see server started logs.
+
+Open another terminal in same folder and run:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Expected output:
+
+```json
+{"status":"ok"}
+```
+
+Now test predict endpoint with any file (can be txt/mp4 for now):
+
+```bash
+curl -X POST -F "file=@START_HERE.md" http://localhost:8000/predict
+```
+
+Expected JSON with fields:
+- `clip_id`
+- `dominant_operation`
+- `temporal_segment`
+- `anticipated_next_operation`
+- `confidence`
+
+---
+
+## STEP 6 — Run with Docker (assignment requirement)
+
+Stop uvicorn if running (`Ctrl+C`).
+
+Run:
+
+```bash
+docker compose up --build
+```
+
+Then test:
+
+```bash
+curl http://localhost:8000/health
+```
+
+If Docker fails to start, send me exact error text.
+
+---
+
+## STEP 7 — Generate 20 sample training files
+
+Run:
+
+```bash
+python data_pipeline.py
+```
+
+Check count:
+
+```bash
+python - <<'PY'
+from pathlib import Path
+files = list(Path('training_data_samples').glob('*.json'))
+print('count =', len(files))
+PY
+```
+
+Expected: `count = 20`
+
+---
+
+## STEP 8 — Test evaluation script
+
+Create test input and run evaluator:
+
+```bash
+python - <<'PY'
+import json
+sample = [{
+    "pred": {
+        "dominant_operation": "Tape",
+        "temporal_segment": {"start_frame": 10, "end_frame": 50},
+        "anticipated_next_operation": "Put Items"
+    },
+    "gt": {
+        "dominant_operation": "Tape",
+        "temporal_segment": {"start_frame": 12, "end_frame": 48},
+        "anticipated_next_operation": "Put Items"
+    }
+}]
+open('eval_sample.json', 'w').write(json.dumps(sample))
+print('eval_sample.json created')
+PY
+
+python evaluate.py --input eval_sample.json --output results.json
+cat results.json
+```
+
+---
+
+## STEP 9 — What to do after setup is successful
+
+Once Steps 1–8 work, start the real assignment flow:
+
+1. Replace dummy API logic in `app.py` with actual model inference
+2. Connect `data_pipeline.py` to real OpenPack data + subject splits
+3. Run `finetune.ipynb` on Kaggle/GCP with 4-bit QLoRA
+4. Evaluate base vs fine-tuned on U0108 (30 clips)
+5. Fill real `results.json`
+6. Complete `ARCHITECTURE.md` and `AGENTS.md`
+
+---
+
+## What you should send me now
+
+Reply with ONLY one of these:
+- `Done Step 1`
+- `Done Step 1-2`
+- `I am stuck at Step X: <paste error>`
+
+Then I will guide you to next step.
