@@ -1,0 +1,23 @@
+{
+  "clip_id": "U0108_S0500_t0054",
+  "frames": [
+    "frame_0000.jpg",
+    "frame_0012.jpg",
+    "frame_0024.jpg",
+    "frame_0036.jpg",
+    "frame_0048.jpg",
+    "frame_0060.jpg",
+    "frame_0072.jpg",
+    "frame_0084.jpg"
+  ],
+  "prompt": "You are a temporal logistics assistant. Given sampled frames from a 5-second clip, predict dominant operation, temporal segment, and anticipated next operation.",
+  "target": {
+    "dominant_operation": "Tape",
+    "temporal_segment": {
+      "start_frame": 14,
+      "end_frame": 98
+    },
+    "anticipated_next_operation": "Put Items",
+    "confidence": 0.87
+  }
+}
